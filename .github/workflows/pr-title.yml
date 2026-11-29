@@ -3,6 +3,7 @@ name: pr-title
 # La fusion se fait en squash avec le titre de la PR comme message de commit :
 # c'est donc le titre qui doit respecter les Conventional Commits.
 # pull_request_target est sans risque ici : aucun code de la PR n'est extrait.
+# Types : ceux de la convention usuelle (@commitlint/config-conventional).
 on:
   pull_request_target:
     types: [opened, edited, reopened, synchronize]
@@ -28,6 +29,8 @@ jobs:
             build
             ci
             chore
+            style
+            revert
           scopes: |
             cli
             config

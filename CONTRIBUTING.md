@@ -38,6 +38,8 @@ cargo test --test spec -- --include-ignored     # tous, y compris pending
 ## Conventional Commits 1.0.0
 
 Format du titre : `type(portée): sujet`, sujet en minuscule, sans point final.
+Les types sont ceux de la convention usuelle (`@commitlint/config-conventional`),
+sans exception propre au projet.
 
 | Type       | Usage                                       | Section du changelog |
 | ---------- | ------------------------------------------- | -------------------- |
@@ -50,6 +52,8 @@ Format du titre : `type(portée): sujet`, sujet en minuscule, sans point final.
 | `build`    | build, dépendances                          | non publié           |
 | `ci`       | intégration continue                        | non publié           |
 | `chore`    | maintenance                                 | non publié           |
+| `style`    | mise en forme, sans changement de sens      | non publié           |
+| `revert`   | annulation d'un commit précédent            | non publié           |
 
 Portées : `cli`, `config`, `input`, `engine`, `spill`, `report`, `compare`,
 `harness`, ainsi que `security` et `deps`. La portée est facultative.
@@ -59,6 +63,8 @@ Cas particuliers :
 - **Sécurité** : `fix(security): …` va dans la section Security.
 - **Rupture de compatibilité** : `!` après le type (`feat(cli)!: …`), avec un
   pied de page `BREAKING CHANGE: <description>`.
+- **Annulation** : `revert: <titre du commit annulé>`. Si le commit annulé
+  figurait au changelog, on retire son entrée à la main dans la PR de release.
 - **Suppression** : rupture dont le pied de page commence par
   `BREAKING CHANGE: suppression …` (ou `removed …`) ; elle va dans Removed.
 
