@@ -1,0 +1,109 @@
+# M — Mémoire et déversement
+#
+# Le déversement ne doit jamais changer le résultat : seul meta.spilled diffère.
+# Le budget minimal accepté est de 1 KiB ; unités B, KiB, MiB et GiB.
+id: M-01
+but: référence en mémoire, sans déversement
+status: pending
+stdinCmd: G1
+params: -q g -i id -m unlimited
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 100}, {k: 2, classes: 0}, {k: 3, classes: 0},
+             {k: 4, classes: 0}, {k: 5, classes: 0}, {k: 6, classes: 0},
+             {k: 7, classes: 0}, {k: 8, classes: 0}, {k: 9, classes: 0},
+             {kMin: 10, classes: 50}]
+  records: 1000
+  persons: 1000
+  classes: 150
+  personsAtRisk: 100
+  meta: {spilled: false}
+stderr: []
+---
+id: M-02
+but: déversement — résultat identique
+status: pending
+stdinCmd: G1
+params: -q g -i id -m 4KiB -p 4
+exit: 0
+stdout: {sameAs: M-01, except: {meta: {spilled: true}}}
+stderr: []
+---
+id: M-03
+but: déversement récursif (une tranche sature encore)
+status: pending
+stdinCmd: G1
+params: -q g -i id -m 1KiB -p 2
+exit: 0
+stdout: {sameAs: M-01, except: {meta: {spilled: true}}}
+stderr: []
+---
+id: M-04
+but: référence pour des personnes à plusieurs lignes dispersées dans le flux
+status: pending
+stdinCmd: G2
+params: -q cp -i id -m unlimited
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 0}, {k: 3, classes: 0},
+             {k: 4, classes: 0}, {k: 5, classes: 0}, {k: 6, classes: 0},
+             {k: 7, classes: 0}, {k: 8, classes: 0}, {k: 9, classes: 0},
+             {kMin: 10, classes: 7}]
+  records: 3000
+  persons: 1000
+  classes: 7
+  personsAtRisk: 0
+  meta: {spilled: false}
+stderr: []
+---
+id: M-05
+but: déversement en phase 1 (regroupement par personne) — résultat identique
+status: pending
+stdinCmd: G2
+params: -q cp -i id -m 1KiB -p 2
+exit: 0
+stdout: {sameAs: M-04, except: {meta: {spilled: true}}}
+stderr: []
+---
+id: M-06
+but: budget sous le minimum
+status: pending
+stdin: S1
+params: -q age -m 512B
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: M-07
+but: budget illisible
+status: pending
+stdin: S1
+params: -q age -m abc
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: M-08
+but: répertoire de déversement inutilisable au moment du déversement
+status: pending
+stdinCmd: G1
+files: {not-a-dir: ""}   # fichier ordinaire : échec identique sous Linux et Windows
+params: -q g -i id -m 4KiB --spill-dir not-a-dir
+exit: 1
+stdout: ""
+stderr: [level=error code=SPILL_IO_ERROR path=not-a-dir]
+---
+id: M-09
+but: hash 128 bits — même spectre, empreinte différente
+status: pending
+stdinCmd: G1
+params: -q g -i id --hash-bits 128
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 100}, {k: 2, classes: 0}, {k: 3, classes: 0},
+             {k: 4, classes: 0}, {k: 5, classes: 0}, {k: 6, classes: 0},
+             {k: 7, classes: 0}, {k: 8, classes: 0}, {k: 9, classes: 0},
+             {kMin: 10, classes: 50}]   # celui de M-01
+  personsAtRisk: 100
+  meta: {params: {hashBits: 128}}   # fingerprint différente de celle de M-01
+stderr: []

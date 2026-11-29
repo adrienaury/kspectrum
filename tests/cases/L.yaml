@@ -1,0 +1,34 @@
+# L — Niveaux de log
+#
+# Le niveau par défaut (warn) est couvert par tous les autres cas :
+# `stderr: []` y garantit l'absence de lignes info.
+id: L-01
+but: -l error masque les alertes sur stderr, mais pas dans le rapport
+status: pending
+stdin: I-03
+params: -q cp -i id -t 3 -l error
+exit: 0
+stdout:
+  alerts: [{code: MISSING_IDENTIFIER, records: 2, rate: 0.5}]
+stderr: []
+---
+id: L-02
+but: -l info ajoute le budget mémoire retenu et le bilan d'exécution
+status: pending
+stdin: S1
+params: -q age -q cp -i id -t 3 -l info
+exit: 0
+stdout: {sameAs: N-01}
+stderrMode: contains
+stderr:
+  - level=info code=MEMORY_BUDGET *
+  - level=info code=DONE records=6 persons=6 durationMs=*
+---
+id: L-03
+but: niveau de log inconnu
+status: pending
+stdin: S1
+params: -q age -l verbose
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]

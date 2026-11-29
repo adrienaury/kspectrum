@@ -1,0 +1,54 @@
+# Q — Valeurs des quasi-identifiants
+id: Q-01
+but: aucune normalisation — 75, "75" et 75.0 sont trois valeurs (type et forme lexicale)
+status: pending
+stdin: |
+  {"id":"a","age":75}
+  {"id":"b","age":"75"}
+  {"id":"c","age":75.0}
+params: -q age -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 3}, {k: 2, classes: 0}, {kMin: 3, classes: 0}]
+  classes: 3
+stderr: []
+---
+id: Q-02
+but: absent et null sont la même valeur, conservée et signalée par une alerte
+status: pending
+stdin: |
+  {"id":"a","age":30,"cp":null}
+  {"id":"b","age":30}
+  {"id":"c","age":30,"cp":"44000"}
+params: -q age -q cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 1}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  classes: 2
+  alerts: [{code: NULL_QUASI_IDENTIFIER, field: cp, records: 2}]
+stderr: [level=warn code=NULL_QUASI_IDENTIFIER field=cp records=2]
+---
+id: Q-03
+but: chemin pointé ; un objet intermédiaire sans la clé donne null
+status: pending
+stdin: |
+  {"id":"a","adresse":{"cp":"44000","ville":"Nantes"}}
+  {"id":"b","adresse":{"cp":"44000","ville":"Rezé"}}
+  {"id":"c","adresse":{}}
+params: -q adresse.cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 1}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  personsAtRisk: 3
+  alerts: [{code: NULL_QUASI_IDENTIFIER, field: adresse.cp, records: 1}]
+stderr: [level=warn code=NULL_QUASI_IDENTIFIER field=adresse.cp records=1]
+---
+id: Q-04
+but: une valeur non scalaire (objet, tableau) est une erreur ; idem pour un attribut d'identifiant
+status: pending
+stdin: |
+  {"id":"a","cp":["44000"]}
+params: -q cp -i id -t 3
+exit: 1
+stdout: ""
+stderr: [level=error code=NON_SCALAR_VALUE field=cp line=1]

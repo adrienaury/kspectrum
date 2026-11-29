@@ -1,0 +1,147 @@
+# C — Paramètres, YAML et codes de sortie
+id: C-01
+but: au moins un quasi-identifiant est requis
+status: pending
+stdin: S1
+params: -i id
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-02
+but: T doit valoir au moins 2
+status: pending
+stdin: S1
+params: -q age -i id -t 1
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-03
+but: flag inconnu
+status: pending
+stdin: S1
+params: -q age --foo
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-04
+but: taille de hash hors des valeurs 64 et 128
+status: pending
+stdin: S1
+params: -q age --hash-bits 32
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-05
+but: paramétrage par fichier YAML
+status: pending
+files:
+  conf.yaml: |
+    quasiIdentifiers: [age, cp]
+    identifier: [id]
+    threshold: 5
+stdin: S1
+params: -c conf.yaml
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 1}, {k: 2, classes: 1}, {k: 3, classes: 1},
+             {k: 4, classes: 0}, {kMin: 5, classes: 0}]
+  personsAtRisk: 6
+  meta: {params: {quasiIdentifiers: [age, cp], identifier: [id], threshold: 5}}
+stderr: []
+---
+id: C-06
+but: un flag l'emporte sur le YAML
+status: pending
+files: {conf.yaml: {sameAs: C-05}}
+stdin: S1
+params: -c conf.yaml -t 3
+exit: 0
+stdout: {sameAs: N-01}
+stderr: []
+---
+id: C-07
+but: une liste en flag remplace la liste du YAML (pas de fusion)
+status: pending
+files: {conf.yaml: {sameAs: C-05}}
+stdin: P-05
+params: -c conf.yaml -q age -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  meta: {params: {quasiIdentifiers: [age]}}
+stderr: []
+---
+id: C-08
+but: clé YAML inconnue (validation stricte)
+status: pending
+files:
+  conf.yaml: |
+    quasiIdentifiers: [age]
+    treshold: 3
+stdin: S1
+params: -c conf.yaml
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-09
+but: YAML syntaxiquement invalide
+status: pending
+files: {conf.yaml: "quasiIdentifiers: [age"}
+stdin: S1
+params: -c conf.yaml
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-10
+but: fichier de configuration absent
+status: pending
+stdin: S1
+params: -c absent.yaml
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-11
+but: --min-k franchi — code 3, rapport complet quand même
+status: pending
+stdin: S1
+params: -q age -q cp -i id -t 3 --min-k 2
+exit: 3
+stdout:
+  spectrum: [{k: 1, classes: 1}, {k: 2, classes: 1}, {kMin: 3, classes: 1}]
+  alerts: [{code: MIN_K_VIOLATED, minK: 2, classes: 1, persons: 1}]
+stderr: [level=error code=MIN_K_VIOLATED minK=2 classes=1 persons=1]
+---
+id: C-12
+but: --min-k respecté
+status: pending
+stdin: S3
+params: -q age -i id -t 3 --min-k 2
+exit: 0
+stdout: {alerts: []}
+stderr: []
+---
+id: C-13
+but: --min-k ne peut pas dépasser T (le spectre n'est pas détaillé au-delà)
+status: pending
+stdin: S1
+params: -q age -i id -t 3 --min-k 4
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]
+---
+id: C-14
+but: -o écrit le rapport dans un fichier, stdout reste vide
+status: pending
+stdin: S1
+params: -q age -q cp -i id -t 3 -o out.json
+exit: 0
+stdout: ""
+outputFiles: {out.json: {sameAs: N-01}}
+stderr: []

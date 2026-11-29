@@ -15,6 +15,18 @@ cargo test --locked
 cargo deny --all-features check   # si cargo-deny est installé
 ```
 
+## Tests de non-régression
+
+Le comportement attendu est spécifié par les cas de `tests/cases/`, exécutés
+par le harnais `tests/spec/` (format décrit dans `tests/cases/README.md`).
+Un cas `status: pending` décrit un comportement pas encore implémenté : il est
+ignoré, et la CI affiche le nombre de cas restants.
+
+```sh
+cargo test --test spec -- N-01                  # un cas
+cargo test --test spec -- --include-ignored     # tous, y compris pending
+```
+
 ## Workflow de PR
 
 - `main` est protégée : on y arrive uniquement par PR, avec la CI verte.

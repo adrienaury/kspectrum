@@ -39,7 +39,7 @@ une archive :
 gh attestation verify kspectrum-vX.Y.Z-x86_64-unknown-linux-musl.tar.gz --repo adrienaury/kspectrum
 ```
 
-Depuis les sources (Rust 1.85 ou plus récent) :
+Depuis les sources (Rust 1.89 ou plus récent) :
 
 ```sh
 cargo install --locked --git https://github.com/adrienaury/kspectrum
