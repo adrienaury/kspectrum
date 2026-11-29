@@ -4,21 +4,28 @@
 pub mod cli;
 pub mod config;
 pub mod exit;
+pub mod input;
 pub mod log;
 
 use std::ffi::OsString;
-use std::io::Write;
+use std::io::{BufRead, Write};
 
 use clap::Parser;
 use clap::error::ErrorKind;
 
 use crate::cli::{Cli, Command};
 use crate::config::{Config, ConfigFile, UsageError};
+use crate::input::{InputSpec, Reader};
 use crate::log::{LogLevel, Logger};
 
 /// Exécute `kspectrum` avec ces arguments (le premier est le nom du programme)
-/// et renvoie le code de sortie.
-pub fn run<I, T>(args: I, stdout: &mut dyn Write, stderr: &mut dyn Write) -> u8
+/// sur ces flux, et renvoie le code de sortie.
+pub fn run<I, T>(
+    args: I,
+    stdin: &mut dyn BufRead,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> u8
 where
     I: IntoIterator<Item = T>,
     T: Into<OsString> + Clone,
@@ -47,6 +54,16 @@ where
                 Err(err) => return usage_error(stderr, &err),
             };
             let mut log = Logger::new(config.log_level, stderr);
+            let mut reader = Reader::new(stdin, InputSpec::from_config(&config));
+            for record in &mut reader {
+                if let Err(err) = record {
+                    let fields = err.fields();
+                    let fields: Vec<(&str, &str)> =
+                        fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+                    log.log(LogLevel::Error, err.code(), &fields);
+                    return exit::RUNTIME_ERROR;
+                }
+            }
             not_implemented(&mut log, "report")
         }
     }
@@ -87,9 +104,14 @@ mod tests {
     use super::*;
 
     fn run_args(args: &[&str]) -> (u8, String, String) {
+        run_with_stdin(args, "")
+    }
+
+    fn run_with_stdin(args: &[&str], stdin: &str) -> (u8, String, String) {
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let code = run(
             std::iter::once("kspectrum").chain(args.iter().copied()),
+            &mut stdin.as_bytes(),
             &mut out,
             &mut err,
         );
@@ -130,6 +152,13 @@ mod tests {
         let (code, out, _) = run_args(&["--help"]);
         assert_eq!(code, 0);
         assert!(out.contains("--quasi-identifier"));
+    }
+
+    #[test]
+    fn input_errors_exit_with_code_1_and_one_line() {
+        let (code, out, err) = run_with_stdin(&["-q", "cp"], "{\"cp\":\"a\"}\n{\"cp\":\n");
+        assert_eq!((code, out.as_str()), (exit::RUNTIME_ERROR, ""));
+        assert_eq!(err, "level=error code=INVALID_JSON line=2\n");
     }
 
     #[test]
