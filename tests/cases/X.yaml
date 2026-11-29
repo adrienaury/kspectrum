@@ -6,7 +6,6 @@
 # persons, alerts et meta.fingerprint.
 id: X-01
 but: réduction de risque entre le passage 1 (S1) et le passage 2 (SX)
-status: pending
 files: {a.json: {report: R1}, b.json: {report: RX}}
 stdin: ""
 params: compare a.json b.json
@@ -25,7 +24,6 @@ stderr: []
 ---
 id: X-02
 but: empreintes différentes (T = 3 contre T = 10) — comparaison refusée
-status: pending
 files: {a.json: {report: R1}, c.json: {report: R2}}
 stdin: ""
 params: compare a.json c.json
@@ -35,7 +33,6 @@ stderr: [level=error code=FINGERPRINT_MISMATCH]
 ---
 id: X-03
 but: nombres de personnes différents — correspondance non bijective probable
-status: pending
 files: {a.json: {report: R1}, d.json: {report: R3}}
 stdin: ""
 params: compare a.json d.json
@@ -47,7 +44,6 @@ stderr: [level=warn code=PERSONS_MISMATCH before=6 after=10]
 ---
 id: X-04
 but: aucune personne à risque avant — réduction non définie
-status: pending
 files: {a.json: {report: R1}, b.json: {report: RX}}
 stdin: ""
 params: compare b.json a.json
@@ -58,7 +54,6 @@ stderr: []
 ---
 id: X-05
 but: fichier qui n'est pas un rapport kspectrum
-status: pending
 files: {bad.json: '{"foo":1}', a.json: {report: R1}}
 stdin: ""
 params: compare a.json bad.json
