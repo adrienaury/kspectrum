@@ -67,7 +67,6 @@ stderr: []
 ---
 id: M-06
 but: budget sous le minimum
-status: pending
 stdin: S1
 params: -q age -m 512B
 exit: 2
@@ -76,7 +75,6 @@ stderr: [level=error code=USAGE message=*]
 ---
 id: M-07
 but: budget illisible
-status: pending
 stdin: S1
 params: -q age -m abc
 exit: 2

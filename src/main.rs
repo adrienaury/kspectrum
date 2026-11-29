@@ -1,15 +1,16 @@
 //! Point d'entrée en ligne de commande de `kspectrum`.
 //!
-//! Le binaire reste une fine couche au-dessus de la bibliothèque : il lit les
-//! paramètres, appelle le moteur et traduit le résultat en code de sortie.
+//! Le binaire reste une fine couche au-dessus de la bibliothèque : il branche
+//! les flux standard et traduit le résultat en code de sortie.
 
-use clap::Parser;
+use std::io::Write;
+use std::process::ExitCode;
 
-/// Spectre exact des cardinalités de classes k, calculé en streaming.
-#[derive(Debug, Parser)]
-#[command(name = "kspectrum", version, about)]
-struct Cli {}
-
-fn main() {
-    let _cli = Cli::parse();
+fn main() -> ExitCode {
+    let stdout = std::io::stdout();
+    let stderr = std::io::stderr();
+    let mut out = stdout.lock();
+    let code = kspectrum::run(std::env::args_os(), &mut out, &mut stderr.lock());
+    let _ = out.flush();
+    ExitCode::from(code)
 }

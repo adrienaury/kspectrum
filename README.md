@@ -11,8 +11,9 @@ partagent la même signature de quasi-identifiants. Le calcul reste exact en
 une seule lecture, avec une mémoire bornée : quand elle sature, l'outil
 déverse sur disque et n'échantillonne jamais.
 
-> **État : en développement (avant la v0.1.0).** À ce stade, le binaire ne sait
-> qu'afficher sa version. L'usage ci-dessous décrit la cible de la v1.
+> **État : en développement (avant la v0.1.0).** À ce stade, le binaire lit et
+> valide ses paramètres (flags et fichier YAML), mais ne calcule pas encore de
+> rapport. L'usage ci-dessous décrit la cible de la v1.
 
 ## Usage visé
 

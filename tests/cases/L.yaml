@@ -26,7 +26,6 @@ stderr:
 ---
 id: L-03
 but: niveau de log inconnu
-status: pending
 stdin: S1
 params: -q age -l verbose
 exit: 2
