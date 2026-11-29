@@ -3,9 +3,12 @@
 
 pub mod cli;
 pub mod config;
+pub mod engine;
 pub mod exit;
+pub mod hash;
 pub mod input;
 pub mod log;
+pub mod report;
 
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
@@ -14,9 +17,12 @@ use clap::Parser;
 use clap::error::ErrorKind;
 
 use crate::cli::{Cli, Command};
-use crate::config::{Config, ConfigFile, UsageError};
+use crate::config::{Config, ConfigFile, Output, UsageError};
+use crate::engine::Engine;
+use crate::hash::Keys;
 use crate::input::{InputSpec, Reader};
 use crate::log::{LogLevel, Logger};
+use crate::report::Report;
 
 /// Exécute `kspectrum` avec ces arguments (le premier est le nom du programme)
 /// sur ces flux, et renvoie le code de sortie.
@@ -54,19 +60,83 @@ where
                 Err(err) => return usage_error(stderr, &err),
             };
             let mut log = Logger::new(config.log_level, stderr);
-            let mut reader = Reader::new(stdin, InputSpec::from_config(&config));
-            for record in &mut reader {
-                if let Err(err) = record {
-                    let fields = err.fields();
-                    let fields: Vec<(&str, &str)> =
-                        fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
-                    log.log(LogLevel::Error, err.code(), &fields);
-                    return exit::RUNTIME_ERROR;
-                }
-            }
-            not_implemented(&mut log, "report")
+            report(&config, stdin, stdout, &mut log)
         }
     }
+}
+
+/// Calcule le rapport et l'écrit ; renvoie le code de sortie.
+fn report(
+    config: &Config,
+    stdin: &mut dyn BufRead,
+    stdout: &mut dyn Write,
+    log: &mut Logger<&mut dyn Write>,
+) -> u8 {
+    let keys = match Keys::ephemeral() {
+        Ok(keys) => keys,
+        Err(message) => return fail(log, "RANDOM_ERROR", &[("message", message)]),
+    };
+    let mut engine = Engine::new(config, keys);
+    let mut reader = Reader::new(stdin, InputSpec::from_config(config));
+    for record in &mut reader {
+        let added = match record {
+            Ok(record) => engine.add(&record),
+            Err(err) => return fail(log, err.code(), &err.fields()),
+        };
+        if let Err(err) = added {
+            return fail(log, err.code(), &err.fields());
+        }
+    }
+    let skipped = reader.skipped();
+    let summary = engine.finish();
+    let report = Report::build(config, &summary, skipped, false);
+
+    for alert in &report.alerts {
+        let fields = alert.fields();
+        log.log(alert.level(), alert.code(), &as_refs(&fields));
+    }
+    let json = report.to_json();
+    match &config.output {
+        Output::Stdout => {
+            if let Err(e) = stdout
+                .write_all(json.as_bytes())
+                .and_then(|()| stdout.flush())
+            {
+                return fail(
+                    log,
+                    "OUTPUT_IO_ERROR",
+                    &[("path", "-".into()), ("message", e.to_string())],
+                );
+            }
+        }
+        Output::File(path) => {
+            if let Err(e) = std::fs::write(path, json) {
+                return fail(
+                    log,
+                    "OUTPUT_IO_ERROR",
+                    &[
+                        ("path", path.display().to_string()),
+                        ("message", e.to_string()),
+                    ],
+                );
+            }
+        }
+    }
+    if report.min_k_violated() {
+        exit::MIN_K_VIOLATED
+    } else {
+        exit::SUCCESS
+    }
+}
+
+/// Logue une erreur d'exécution et renvoie le code 1.
+fn fail(log: &mut Logger<&mut dyn Write>, code: &str, fields: &[(&str, String)]) -> u8 {
+    log.log(LogLevel::Error, code, &as_refs(fields));
+    exit::RUNTIME_ERROR
+}
+
+fn as_refs<'a>(fields: &'a [(&'a str, String)]) -> Vec<(&'a str, &'a str)> {
+    fields.iter().map(|(k, v)| (*k, v.as_str())).collect()
 }
 
 fn load_config(cli: &Cli) -> Result<Config, UsageError> {

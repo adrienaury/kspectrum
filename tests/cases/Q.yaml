@@ -1,7 +1,6 @@
 # Q — Valeurs des quasi-identifiants
 id: Q-01
 but: aucune normalisation — 75, "75" et 75.0 sont trois valeurs (type et forme lexicale)
-status: pending
 stdin: |
   {"id":"a","age":75}
   {"id":"b","age":"75"}
@@ -15,7 +14,6 @@ stderr: []
 ---
 id: Q-02
 but: absent et null sont la même valeur, conservée et signalée par une alerte
-status: pending
 stdin: |
   {"id":"a","age":30,"cp":null}
   {"id":"b","age":30}
@@ -30,7 +28,6 @@ stderr: [level=warn code=NULL_QUASI_IDENTIFIER field=cp records=2]
 ---
 id: Q-03
 but: chemin pointé ; un objet intermédiaire sans la clé donne null
-status: pending
 stdin: |
   {"id":"a","adresse":{"cp":"44000","ville":"Nantes"}}
   {"id":"b","adresse":{"cp":"44000","ville":"Rezé"}}

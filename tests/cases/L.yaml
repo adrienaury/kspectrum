@@ -4,7 +4,6 @@
 # `stderr: []` y garantit l'absence de lignes info.
 id: L-01
 but: -l error masque les alertes sur stderr, mais pas dans le rapport
-status: pending
 stdin: I-03
 params: -q cp -i id -t 3 -l error
 exit: 0

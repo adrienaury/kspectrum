@@ -1,7 +1,6 @@
 # P — Modèle par personne (signature)
 id: P-01
 but: les lignes reliées changent le résultat (par ligne, 44000 et 44100 auraient k = 2)
-status: pending
 stdin: |
   {"id":"a","cp":"44000"}
   {"id":"a","cp":"44100"}
@@ -19,7 +18,6 @@ stderr: []
 ---
 id: P-02
 but: la signature ne dépend pas de l'ordre des lignes
-status: pending
 stdin: |
   {"id":"a","cp":"44100"}
   {"id":"b","cp":"44000"}
@@ -36,7 +34,6 @@ stderr: []
 ---
 id: P-03
 but: multiensemble par défaut — {x, x} et {x} sont deux signatures différentes
-status: pending
 stdin: |
   {"id":"a","cp":"44000"}
   {"id":"a","cp":"44000"}
@@ -53,7 +50,6 @@ stderr: []
 ---
 id: P-04
 but: --signature set — {x, x} et {x} se confondent
-status: pending
 stdin: P-03
 params: -q cp -i id -t 3 --signature set
 exit: 0
@@ -66,7 +62,6 @@ stderr: []
 ---
 id: P-05
 but: la signature porte sur des n-uplets, pas sur des valeurs indépendantes
-status: pending
 stdin: |
   {"id":"a","age":30,"cp":"44000"}
   {"id":"a","age":40,"cp":"44100"}

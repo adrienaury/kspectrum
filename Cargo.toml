@@ -19,6 +19,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 # YAML de configuration (-c) ; serde_yaml est archivée.
 serde-saphyr = "2.2"
+blake3 = "1.8"
+getrandom = "0.4"
 
 [lints.rust]
 unsafe_code = "deny"
