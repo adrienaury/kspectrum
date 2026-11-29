@@ -19,8 +19,11 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 # YAML de configuration (-c) ; serde_yaml est archivée.
 serde-saphyr = "2.2"
+# Hash à clé (PRF) et clé éphémère tirée à chaque exécution.
 blake3 = "1.8"
 getrandom = "0.4"
+# Fichiers de déversement anonymes : 0600, supprimés par le système à la fermeture.
+tempfile = "3"
 
 [lints.rust]
 unsafe_code = "deny"
@@ -39,11 +42,16 @@ panic = "unwind"
 [dev-dependencies]
 # Harnais des tests de non-régression (tests/spec/) et ses tests unitaires.
 libtest-mimic = "0.8"
+# Tests de propriétés (tests/properties.rs).
+proptest = "1.12"
 shlex = "2"
-tempfile = "3"
 
 # Harnais des tests de non-régression : un test nommé par cas de tests/cases/.
 [[test]]
 name = "spec"
 path = "tests/spec/main.rs"
 harness = false
+
+# Mémoire disponible sous Windows (budget auto).
+[target."cfg(windows)".dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation"] }

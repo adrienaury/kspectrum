@@ -21,7 +21,6 @@ stderr: []
 ---
 id: M-02
 but: déversement — résultat identique
-status: pending
 stdinCmd: G1
 params: -q g -i id -m 4KiB -p 4
 exit: 0
@@ -30,7 +29,6 @@ stderr: []
 ---
 id: M-03
 but: déversement récursif (une tranche sature encore)
-status: pending
 stdinCmd: G1
 params: -q g -i id -m 1KiB -p 2
 exit: 0
@@ -56,7 +54,6 @@ stderr: []
 ---
 id: M-05
 but: déversement en phase 1 (regroupement par personne) — résultat identique
-status: pending
 stdinCmd: G2
 params: -q cp -i id -m 1KiB -p 2
 exit: 0
@@ -81,7 +78,6 @@ stderr: [level=error code=USAGE message=*]
 ---
 id: M-08
 but: répertoire de déversement inutilisable au moment du déversement
-status: pending
 stdinCmd: G1
 files: {not-a-dir: ""}   # fichier ordinaire : échec identique sous Linux et Windows
 params: -q g -i id -m 4KiB --spill-dir not-a-dir

@@ -27,6 +27,10 @@ cargo test --test spec -- N-01                  # un cas
 cargo test --test spec -- --include-ignored     # tous, y compris pending
 ```
 
+Les tests de propriétés (`tests/properties.rs`, proptest) vérifient sur des
+entrées aléatoires que le déversement et l'ordre des lignes ne changent jamais
+le résultat.
+
 ## Workflow de PR
 
 - `main` est protégée : on y arrive uniquement par PR, avec la CI verte.
