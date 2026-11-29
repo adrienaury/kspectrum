@@ -70,7 +70,7 @@ stdout: {sameAs: N-01}
 stderr: []
 ---
 id: N-06
-but: déterminisme — deux exécutions donnent le même stdout, malgré la clé HMAC éphémère
+but: déterminisme — deux exécutions donnent le même stdout, malgré la clé de hachage éphémère
 stdin: S1
 params: -q age -q cp -i id -t 3
 runs: 2                  # deux stdout identiques octet pour octet

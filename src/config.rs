@@ -15,7 +15,8 @@ use crate::log::LogLevel;
 
 /// Seuil de troncature par défaut.
 pub const DEFAULT_THRESHOLD: u32 = 10;
-/// Seuil maximal : le rapport détaille chaque k < T.
+/// Seuil maximal : le rapport détaille chaque k < T (environ 250 Ko à 10 000),
+/// et les compteurs du moteur tiennent sur 16 bits.
 pub const MAX_THRESHOLD: u32 = 10_000;
 /// Nombre de tranches de déversement par défaut.
 pub const DEFAULT_PARTITIONS: u32 = 16;

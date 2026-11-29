@@ -131,3 +131,11 @@ exit: 0
 stdout: ""
 outputFiles: {out.json: {sameAs: N-01}}
 stderr: []
+---
+id: C-15
+but: T ne peut pas dépasser 10 000 (taille du rapport, compteurs sur 16 bits)
+stdin: S1
+params: -q age -i id -t 10001
+exit: 2
+stdout: ""
+stderr: [level=error code=USAGE message=*]

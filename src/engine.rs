@@ -8,6 +8,12 @@
 //!   à elle seule, dont la signature est le hash de son n-uplet.
 //! - **Phase 2**, en fin de flux : on compte les unités par signature, avec un
 //!   compteur bloqué à T, puis on en tire le spectre f₁ … f_{T−1}, f_{≥T}.
+//!
+//! Le hash d'un n-uplet, et donc la signature, fait toujours 128 bits : une
+//! collision de signature fusionnerait deux classes et minorerait le risque.
+//! Seul le hash de l'identifiant peut passer à 64 bits (`--hash-bits 64`) :
+//! une collision y fusionne deux personnes en une unité presque sûrement
+//! unique, ce qui ne peut qu'augmenter le risque mesuré.
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasherDefault, Hasher};
@@ -121,7 +127,8 @@ pub struct Engine {
     has_identifier: bool,
     hash_bits: HashBits,
     persons: Table<Person>,
-    classes: Table<u32>,
+    /// Unités par signature, compteur bloqué à T (≤ 10 000 : un `u16` suffit).
+    classes: Table<u16>,
     records: u64,
     isolated: u64,
     missing_identifier: u64,
@@ -132,6 +139,10 @@ pub struct Engine {
 impl Engine {
     /// Moteur pour cette configuration, avec ces clés de hachage.
     pub fn new(config: &Config, keys: Keys) -> Engine {
+        assert!(
+            config.threshold <= u32::from(u16::MAX),
+            "seuil validé par la configuration"
+        );
         Engine {
             keys,
             threshold: config.threshold,
@@ -198,7 +209,7 @@ impl Engine {
     }
 
     fn count(&mut self, signature: u128) {
-        let threshold = self.threshold;
+        let threshold = self.threshold as u16;
         let count = self.classes.entry(signature).or_insert(0);
         if *count < threshold {
             *count += 1;
