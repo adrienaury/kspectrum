@@ -24,6 +24,7 @@ Le format suit [Keep a Changelog 1.1.0](https://keepachangelog.com/fr/1.1.0/)
 et le projet respecte le [Semantic Versioning 2.0.0](https://semver.org/lang/fr/spec/v2.0.0.html).
 
 ## [Unreleased]
+
 """
 
 body = """
@@ -38,6 +39,14 @@ body = """
 
 trim = true
 sort_commits = "oldest"
+
+# Définir des préprocesseurs remplace ceux de release-plz : le lien vers la PR
+# est donc redéclaré. Les premiers titres de PR mentionnaient le jalon du plan
+# d'implémentation, sans intérêt pour les lecteurs du changelog.
+commit_preprocessors = [
+    { pattern = " \\(jalon [0-9]+\\)", replace = "" },
+    { pattern = "\\(#([0-9]+)\\)", replace = "([#${1}](https://github.com/adrienaury/kspectrum/pull/${1}))" },
+]
 
 # Ordre des sections Keep a Changelog : le commentaire HTML fixe l'ordre de tri
 # et disparaît au rendu (striptags). Le premier parser qui correspond l'emporte.
