@@ -45,7 +45,6 @@ stderr: [level=warn code=NULL_QUASI_IDENTIFIER field=adresse.cp records=1]
 ---
 id: Q-04
 but: une valeur non scalaire (objet, tableau) est une erreur ; idem pour un attribut d'identifiant
-status: pending
 stdin: |
   {"id":"a","cp":["44000"]}
 params: -q cp -i id -t 3

@@ -10,7 +10,12 @@ fn main() -> ExitCode {
     let stdout = std::io::stdout();
     let stderr = std::io::stderr();
     let mut out = stdout.lock();
-    let code = kspectrum::run(std::env::args_os(), &mut out, &mut stderr.lock());
+    let code = kspectrum::run(
+        std::env::args_os(),
+        &mut std::io::stdin().lock(),
+        &mut out,
+        &mut stderr.lock(),
+    );
     let _ = out.flush();
     ExitCode::from(code)
 }
