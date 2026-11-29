@@ -11,11 +11,11 @@ partagent la même signature de quasi-identifiants. Le calcul reste exact en
 une seule lecture, avec une mémoire bornée : quand elle sature, l'outil
 déverse sur disque et n'échantillonne jamais.
 
-> **État : en développement (avant la v0.1.0).** Le rapport est calculé en
-> mémoire bornée, avec déversement sur disque ; la sous-commande `compare`
-> reste à venir. L'usage ci-dessous décrit la cible de la v1.
+> **État : avant la v0.1.0.** Toutes les fonctionnalités de la v1 sont
+> implémentées (rapport en mémoire bornée, déversement, `compare`) ; la
+> première version publiée suivra la relecture de la documentation.
 
-## Usage visé
+## Usage
 
 ```sh
 cat extraction.jsonl | kspectrum -q age -q adresse.cp -q sexe -i nir -t 10 > rapport.json

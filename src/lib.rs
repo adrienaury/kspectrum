@@ -3,6 +3,7 @@
 
 pub mod budget;
 pub mod cli;
+pub mod compare;
 pub mod config;
 pub mod engine;
 pub mod exit;
@@ -53,9 +54,9 @@ where
     };
 
     match &cli.command {
-        Some(Command::Compare { .. }) => {
+        Some(Command::Compare { before, after }) => {
             let mut log = Logger::new(cli.log_level.unwrap_or_default(), stderr);
-            not_implemented(&mut log, "compare")
+            compare_reports(before, after, stdout, &mut log)
         }
         None => {
             let config = match load_config(&cli) {
@@ -186,10 +187,37 @@ fn usage_error(stderr: &mut dyn Write, err: &UsageError) -> u8 {
     exit::USAGE_ERROR
 }
 
-fn not_implemented(log: &mut Logger<&mut dyn Write>, what: &str) -> u8 {
-    let message = format!("{what} is not implemented yet");
-    log.log(LogLevel::Error, "NOT_IMPLEMENTED", &[("message", &message)]);
-    exit::RUNTIME_ERROR
+/// Sous-commande `compare` ; renvoie le code de sortie.
+fn compare_reports(
+    before: &std::path::Path,
+    after: &std::path::Path,
+    stdout: &mut dyn Write,
+    log: &mut Logger<&mut dyn Write>,
+) -> u8 {
+    let comparison = match compare::compare(before, after) {
+        Ok(comparison) => comparison,
+        Err(err) => {
+            if let Some(detail) = err.detail() {
+                log.log(LogLevel::Debug, err.code(), &[("message", detail)]);
+            }
+            log.log(LogLevel::Error, err.code(), &as_refs(&err.fields()));
+            return err.exit_code();
+        }
+    };
+    for alert in &comparison.alerts {
+        log.log(alert.level(), alert.code(), &as_refs(&alert.fields()));
+    }
+    if let Err(e) = stdout
+        .write_all(comparison.to_json().as_bytes())
+        .and_then(|()| stdout.flush())
+    {
+        return fail(
+            log,
+            "OUTPUT_IO_ERROR",
+            &[("path", "-".into()), ("message", e.to_string())],
+        );
+    }
+    exit::SUCCESS
 }
 
 /// Message d'une erreur clap ramené à une ligne, sans le préfixe `error: `.
