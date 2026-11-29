@@ -12,7 +12,6 @@ stderr: [level=error code=INVALID_JSON line=2]
 ---
 id: E-02
 but: --skip-invalid compte les lignes ignorées et lève une alerte
-status: pending
 stdin: E-01
 params: -q cp -i id -t 3 --skip-invalid
 exit: 0
@@ -35,7 +34,6 @@ stderr: [level=error code=NOT_AN_OBJECT line=2]
 ---
 id: E-04
 but: --skip-invalid couvre aussi les lignes qui ne sont pas des objets
-status: pending
 stdin: |
   {"id":"a","cp":"44000"}
   42
@@ -48,7 +46,6 @@ stderr: [level=warn code=INVALID_LINE_SKIPPED lines=1]
 ---
 id: E-05
 but: lignes vides ignorées sans alerte ; dernière ligne sans retour à la ligne acceptée
-status: pending
 stdin: "{\"id\":\"a\",\"cp\":\"44000\"}\n\n   \n{\"id\":\"b\",\"cp\":\"44000\"}"
 params: -q cp -i id -t 3
 exit: 0

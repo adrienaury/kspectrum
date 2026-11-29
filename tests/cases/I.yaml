@@ -1,7 +1,6 @@
 # I — Identifiant direct
 id: I-01
 but: identifiant composé de plusieurs attributs
-status: pending
 stdin: |
   {"nom":"MARTIN","naissance":"1980-01-01","cp":"44000"}
   {"nom":"MARTIN","naissance":"1980-01-01","cp":"44100"}
@@ -16,7 +15,6 @@ stderr: []
 ---
 id: I-02
 but: préfixe de longueur — (ab, c) et (a, bc) sont deux personnes
-status: pending
 stdin: |
   {"x":"ab","y":"c","cp":"44000"}
   {"x":"a","y":"bc","cp":"44000"}
@@ -30,7 +28,6 @@ stderr: []
 ---
 id: I-03
 but: identifiant absent ou null — la ligne devient une unité isolée (défaut isolate)
-status: pending
 stdin: |
   {"id":"p1","cp":"44000"}
   {"cp":"44000"}
@@ -49,7 +46,6 @@ stderr: [level=warn code=MISSING_IDENTIFIER records=2 rate=0.5]
 ---
 id: I-04
 but: identifiant composé absent dès qu'un de ses attributs manque
-status: pending
 stdin: |
   {"nom":"MARTIN","naissance":"1980-01-01","cp":"44000"}
   {"nom":"MARTIN","cp":"44000"}
@@ -63,7 +59,6 @@ stderr: [level=warn code=MISSING_IDENTIFIER records=1 rate=0.5]
 ---
 id: I-05
 but: --missing-identifier fail
-status: pending
 stdin: I-03
 params: -q cp -i id -t 3 --missing-identifier fail
 exit: 1
@@ -72,7 +67,6 @@ stderr: [level=error code=MISSING_IDENTIFIER line=2]
 ---
 id: I-06
 but: sans -i, chaque ligne est sa propre unité et une alerte signale un risque possiblement sous-estimé
-status: pending
 stdin: |
   {"cp":"44000"}
   {"cp":"44000"}
@@ -90,7 +84,6 @@ stderr: [level=warn code=NO_IDENTIFIER]
 ---
 id: I-07
 but: aucune normalisation — "1" et 1 sont deux identifiants
-status: pending
 stdin: |
   {"id":"1","cp":"44000"}
   {"id":1,"cp":"44100"}

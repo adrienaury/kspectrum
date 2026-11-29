@@ -15,6 +15,8 @@ use crate::log::LogLevel;
 
 /// Seuil de troncature par défaut.
 pub const DEFAULT_THRESHOLD: u32 = 10;
+/// Seuil maximal : le rapport détaille chaque k < T.
+pub const MAX_THRESHOLD: u32 = 10_000;
 /// Nombre de tranches de déversement par défaut.
 pub const DEFAULT_PARTITIONS: u32 = 16;
 /// Budget mémoire minimal accepté, en octets (1 KiB).
@@ -279,8 +281,11 @@ impl Config {
         }
         check_paths("quasi-identifier", &quasi_identifiers)?;
         check_paths("identifier", &identifier)?;
-        if threshold < 2 {
-            return Err(format!("threshold must be at least 2, got {threshold}").into());
+        if !(2..=MAX_THRESHOLD).contains(&threshold) {
+            return Err(format!(
+                "threshold must be between 2 and {MAX_THRESHOLD}, got {threshold}"
+            )
+            .into());
         }
         if partitions < 2 {
             return Err(format!("partitions must be at least 2, got {partitions}").into());
@@ -427,6 +432,8 @@ logLevel: debug
         let err = |args: &[&str]| resolve(args, "").unwrap_err().0;
         assert!(err(&["-i", "id"]).contains("quasi-identifier"));
         assert!(err(&["-q", "age", "-t", "1"]).contains("threshold"));
+        assert!(err(&["-q", "age", "-t", "10001"]).contains("threshold"));
+        assert!(resolve(&["-q", "age", "-t", "10000"], "").is_ok());
         assert!(err(&["-q", "age", "--hash-bits", "32"]).contains("64 or 128"));
         assert!(err(&["-q", "age", "-t", "3", "--min-k", "4"]).contains("min-k"));
         assert!(err(&["-q", "age", "--min-k", "0"]).contains("min-k"));

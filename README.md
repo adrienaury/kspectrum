@@ -11,9 +11,9 @@ partagent la même signature de quasi-identifiants. Le calcul reste exact en
 une seule lecture, avec une mémoire bornée : quand elle sature, l'outil
 déverse sur disque et n'échantillonne jamais.
 
-> **État : en développement (avant la v0.1.0).** À ce stade, le binaire lit et
-> valide ses paramètres (flags et fichier YAML), mais ne calcule pas encore de
-> rapport. L'usage ci-dessous décrit la cible de la v1.
+> **État : en développement (avant la v0.1.0).** Le rapport est calculé en
+> mémoire ; le budget mémoire avec déversement sur disque et la sous-commande
+> `compare` restent à venir. L'usage ci-dessous décrit la cible de la v1.
 
 ## Usage visé
 
@@ -25,7 +25,14 @@ cat extraction.jsonl | kspectrum -q age -q adresse.cp -q sexe -i nir -t 10 > rap
 - `-i, --identifier` : identifiant direct qui relie les lignes d'une même personne.
 - `-t, --threshold` : seuil T au-delà duquel les classes sont regroupées.
 
-Le rapport JSON est entièrement déterministe. La sous-commande
+Le rapport est un objet JSON sur une ligne (`jq .` pour le lire), entièrement
+déterministe :
+
+```json
+{"spectrum":[{"k":1,"classes":1},{"k":2,"classes":1},{"kMin":3,"classes":1}],"records":6,"persons":6,"classes":3,"personsAtRisk":3,"alerts":[],"meta":{"fingerprint":"…","spilled":false,"params":{…}}}
+```
+
+La sous-commande
 `kspectrum compare avant.json après.json` mesure la réduction de risque entre
 deux passages : les données réelles, puis les données pseudonymisées.
 

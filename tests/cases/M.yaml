@@ -4,7 +4,6 @@
 # Le budget minimal accepté est de 1 KiB ; unités B, KiB, MiB et GiB.
 id: M-01
 but: référence en mémoire, sans déversement
-status: pending
 stdinCmd: G1
 params: -q g -i id -m unlimited
 exit: 0
@@ -40,7 +39,6 @@ stderr: []
 ---
 id: M-04
 but: référence pour des personnes à plusieurs lignes dispersées dans le flux
-status: pending
 stdinCmd: G2
 params: -q cp -i id -m unlimited
 exit: 0
@@ -93,7 +91,6 @@ stderr: [level=error code=SPILL_IO_ERROR path=not-a-dir]
 ---
 id: M-09
 but: hash 128 bits — même spectre, empreinte différente
-status: pending
 stdinCmd: G1
 params: -q g -i id --hash-bits 128
 exit: 0

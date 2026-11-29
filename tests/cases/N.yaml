@@ -1,7 +1,6 @@
 # N — Cas nominaux et spectre
 id: N-01
 but: rapport de référence complet
-status: pending
 stdin: S1
 params: -q age -q cp -i id -t 3
 exit: 0
@@ -22,7 +21,6 @@ stderr: []
 ---
 id: N-02
 but: seuil par défaut T = 10, zéros présents dans le spectre
-status: pending
 stdin: S1
 params: -q age -q cp -i id
 exit: 0
@@ -38,7 +36,6 @@ stderr: []
 ---
 id: N-03
 but: saturation — les classes de 3 et de 5 tombent toutes deux dans kMin 3
-status: pending
 stdin: S3
 params: -q age -i id -t 3
 exit: 0
@@ -52,7 +49,6 @@ stderr: []
 ---
 id: N-04
 but: entrée vide
-status: pending
 stdin: ""
 params: -q age -i id -t 3
 exit: 0
@@ -67,7 +63,6 @@ stderr: [level=warn code=EMPTY_INPUT]
 ---
 id: N-05
 but: flags longs équivalents aux flags courts
-status: pending
 stdin: S1
 params: --quasi-identifier age --quasi-identifier cp --identifier id --threshold 3
 exit: 0
@@ -76,7 +71,6 @@ stderr: []
 ---
 id: N-06
 but: déterminisme — deux exécutions donnent le même stdout, malgré la clé HMAC éphémère
-status: pending
 stdin: S1
 params: -q age -q cp -i id -t 3
 runs: 2                  # deux stdout identiques octet pour octet
