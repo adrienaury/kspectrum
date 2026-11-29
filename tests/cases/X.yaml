@@ -1,0 +1,67 @@
+# X — Sous-commande compare
+#
+# `kspectrum compare <avant.json> <après.json>` ne lit rien sur stdin. Son
+# rapport reprend le spectre ligne à ligne (before, after, delta), puis
+# personsAtRisk avec reduction = 1 − after/before (null si before = 0), puis
+# persons, alerts et meta.fingerprint.
+id: X-01
+but: réduction de risque entre le passage 1 (S1) et le passage 2 (SX)
+status: pending
+files: {a.json: {report: R1}, b.json: {report: RX}}
+stdin: ""
+params: compare a.json b.json
+exit: 0
+stdoutMode: exact
+stdout:
+  spectrum:
+    - {k: 1, before: 1, after: 0, delta: -1}
+    - {k: 2, before: 1, after: 0, delta: -1}
+    - {kMin: 3, before: 1, after: 2, delta: 1}
+  personsAtRisk: {before: 3, after: 0, delta: -3, reduction: 1}
+  persons: {before: 6, after: 6}
+  alerts: []
+  meta: {fingerprint: <hex16>}
+stderr: []
+---
+id: X-02
+but: empreintes différentes (T = 3 contre T = 10) — comparaison refusée
+status: pending
+files: {a.json: {report: R1}, c.json: {report: R2}}
+stdin: ""
+params: compare a.json c.json
+exit: 2
+stdout: ""
+stderr: [level=error code=FINGERPRINT_MISMATCH]
+---
+id: X-03
+but: nombres de personnes différents — correspondance non bijective probable
+status: pending
+files: {a.json: {report: R1}, d.json: {report: R3}}
+stdin: ""
+params: compare a.json d.json
+exit: 0
+stdout:
+  persons: {before: 6, after: 10}
+  alerts: [{code: PERSONS_MISMATCH, before: 6, after: 10}]
+stderr: [level=warn code=PERSONS_MISMATCH before=6 after=10]
+---
+id: X-04
+but: aucune personne à risque avant — réduction non définie
+status: pending
+files: {a.json: {report: R1}, b.json: {report: RX}}
+stdin: ""
+params: compare b.json a.json
+exit: 0
+stdout:
+  personsAtRisk: {before: 0, after: 3, delta: 3, reduction: null}
+stderr: []
+---
+id: X-05
+but: fichier qui n'est pas un rapport kspectrum
+status: pending
+files: {bad.json: '{"foo":1}', a.json: {report: R1}}
+stdin: ""
+params: compare a.json bad.json
+exit: 1
+stdout: ""
+stderr: [level=error code=INVALID_REPORT path=bad.json]

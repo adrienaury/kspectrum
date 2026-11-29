@@ -2,7 +2,7 @@
 name = "kspectrum"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
 description = "Spectre exact des cardinalités de classes k, calculé en streaming, pour mesurer le risque de réidentification"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/adrienaury/kspectrum"
@@ -28,3 +28,18 @@ codegen-units = 1
 strip = true
 # `unwind` et non `abort` : un panic doit pouvoir nettoyer les fichiers de déversement.
 panic = "unwind"
+
+[dev-dependencies]
+# Harnais des tests de non-régression (tests/spec/) et ses tests unitaires.
+libtest-mimic = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde-saphyr = "2.2"
+serde_json = "1"
+shlex = "2"
+tempfile = "3"
+
+# Harnais des tests de non-régression : un test nommé par cas de tests/cases/.
+[[test]]
+name = "spec"
+path = "tests/spec/main.rs"
+harness = false

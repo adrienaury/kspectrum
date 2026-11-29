@@ -1,0 +1,102 @@
+# I — Identifiant direct
+id: I-01
+but: identifiant composé de plusieurs attributs
+status: pending
+stdin: |
+  {"nom":"MARTIN","naissance":"1980-01-01","cp":"44000"}
+  {"nom":"MARTIN","naissance":"1980-01-01","cp":"44100"}
+  {"nom":"MARTIN","naissance":"1990-05-05","cp":"44000"}
+params: -q cp -i nom -i naissance -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 2}, {k: 2, classes: 0}, {kMin: 3, classes: 0}]
+  persons: 2
+  meta: {params: {identifier: [nom, naissance]}}
+stderr: []
+---
+id: I-02
+but: préfixe de longueur — (ab, c) et (a, bc) sont deux personnes
+status: pending
+stdin: |
+  {"x":"ab","y":"c","cp":"44000"}
+  {"x":"a","y":"bc","cp":"44000"}
+params: -q cp -i x -i y -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  persons: 2
+  classes: 1
+stderr: []
+---
+id: I-03
+but: identifiant absent ou null — la ligne devient une unité isolée (défaut isolate)
+status: pending
+stdin: |
+  {"id":"p1","cp":"44000"}
+  {"cp":"44000"}
+  {"id":null,"cp":"44100"}
+  {"id":"p2","cp":"44100"}
+params: -q cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 2}, {kMin: 3, classes: 0}]
+  records: 4
+  persons: 4
+  classes: 2
+  personsAtRisk: 4
+  alerts: [{code: MISSING_IDENTIFIER, records: 2, rate: 0.5}]
+stderr: [level=warn code=MISSING_IDENTIFIER records=2 rate=0.5]
+---
+id: I-04
+but: identifiant composé absent dès qu'un de ses attributs manque
+status: pending
+stdin: |
+  {"nom":"MARTIN","naissance":"1980-01-01","cp":"44000"}
+  {"nom":"MARTIN","cp":"44000"}
+params: -q cp -i nom -i naissance -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  persons: 2
+  alerts: [{code: MISSING_IDENTIFIER, records: 1, rate: 0.5}]
+stderr: [level=warn code=MISSING_IDENTIFIER records=1 rate=0.5]
+---
+id: I-05
+but: --missing-identifier fail
+status: pending
+stdin: I-03
+params: -q cp -i id -t 3 --missing-identifier fail
+exit: 1
+stdout: ""
+stderr: [level=error code=MISSING_IDENTIFIER line=2]
+---
+id: I-06
+but: sans -i, chaque ligne est sa propre unité et une alerte signale un risque possiblement sous-estimé
+status: pending
+stdin: |
+  {"cp":"44000"}
+  {"cp":"44000"}
+  {"cp":"44100"}
+params: -q cp -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 1}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  persons: 3
+  classes: 2
+  personsAtRisk: 3
+  alerts: [{code: NO_IDENTIFIER}]
+  meta: {params: {identifier: []}}
+stderr: [level=warn code=NO_IDENTIFIER]
+---
+id: I-07
+but: aucune normalisation — "1" et 1 sont deux identifiants
+status: pending
+stdin: |
+  {"id":"1","cp":"44000"}
+  {"id":1,"cp":"44100"}
+params: -q cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 2}, {k: 2, classes: 0}, {kMin: 3, classes: 0}]
+  persons: 2
+stderr: []

@@ -1,0 +1,48 @@
+# Jeux de données partagés par les cas de non-régression (voir README.md).
+
+stdin:
+  S1: |  # 3 classes de tailles 3, 2 et 1 ; âge et code postal corrélés
+    {"id":"p1","age":30,"cp":"44000"}
+    {"id":"p2","age":30,"cp":"44000"}
+    {"id":"p3","age":30,"cp":"44000"}
+    {"id":"p4","age":41,"cp":"44100"}
+    {"id":"p5","age":41,"cp":"44100"}
+    {"id":"p6","age":52,"cp":"44200"}
+
+  S3: |  # classes de tailles 5, 3 et 2 (tests du seuil)
+    {"id":"p1","age":20}
+    {"id":"p2","age":20}
+    {"id":"p3","age":20}
+    {"id":"p4","age":20}
+    {"id":"p5","age":20}
+    {"id":"p6","age":21}
+    {"id":"p7","age":21}
+    {"id":"p8","age":21}
+    {"id":"p9","age":22}
+    {"id":"p10","age":22}
+
+  SX: |  # S1 après transformation (passage 2) : pseudonymes, cp randomisé retiré, âge généralisé
+    {"id":"x1","age":"30-39"}
+    {"id":"x2","age":"30-39"}
+    {"id":"x3","age":"30-39"}
+    {"id":"x4","age":"40-59"}
+    {"id":"x5","age":"40-59"}
+    {"id":"x6","age":"40-59"}
+
+# Générateurs, implémentés en Rust par le harnais (tests/spec/generators.rs).
+# Les commandes jq sont la définition de référence : la sortie du harnais doit
+# leur être identique octet pour octet.
+generators:
+  # 1 000 personnes, 1 ligne chacune : 100 uniques et 50 classes de 18
+  G1: |-
+    seq 1 1000 | jq -c '{id: "p\(.)", g: (if . <= 100 then "u\(.)" else "g\(. % 50)" end)}'
+  # 1 000 personnes, 3 lignes chacune, dispersées dans le flux : 7 signatures de 142 ou 143 personnes
+  G2: |-
+    seq 0 2999 | jq -c '{id: "p\(. % 1000)", cp: "c\(. % 7)"}'
+
+# Rapports servant de fichiers d'entrée à `compare`.
+reports:
+  R1: {stdoutOf: N-01}
+  R2: {stdoutOf: N-02}
+  R3: {stdoutOf: N-03}
+  RX: {stdin: SX, params: -q age -i id -t 3}

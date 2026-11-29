@@ -1,0 +1,81 @@
+# P — Modèle par personne (signature)
+id: P-01
+but: les lignes reliées changent le résultat (par ligne, 44000 et 44100 auraient k = 2)
+status: pending
+stdin: |
+  {"id":"a","cp":"44000"}
+  {"id":"a","cp":"44100"}
+  {"id":"b","cp":"44000"}
+  {"id":"c","cp":"44100"}
+params: -q cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 3}, {k: 2, classes: 0}, {kMin: 3, classes: 0}]
+  records: 4
+  persons: 3
+  classes: 3
+  personsAtRisk: 3
+stderr: []
+---
+id: P-02
+but: la signature ne dépend pas de l'ordre des lignes
+status: pending
+stdin: |
+  {"id":"a","cp":"44100"}
+  {"id":"b","cp":"44000"}
+  {"id":"b","cp":"44100"}
+  {"id":"a","cp":"44000"}
+params: -q cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  persons: 2
+  classes: 1
+  personsAtRisk: 2
+stderr: []
+---
+id: P-03
+but: multiensemble par défaut — {x, x} et {x} sont deux signatures différentes
+status: pending
+stdin: |
+  {"id":"a","cp":"44000"}
+  {"id":"a","cp":"44000"}
+  {"id":"b","cp":"44000"}
+params: -q cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 2}, {k: 2, classes: 0}, {kMin: 3, classes: 0}]
+  records: 3
+  persons: 2
+  classes: 2
+  personsAtRisk: 2
+stderr: []
+---
+id: P-04
+but: --signature set — {x, x} et {x} se confondent
+status: pending
+stdin: P-03
+params: -q cp -i id -t 3 --signature set
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 1}, {kMin: 3, classes: 0}]
+  classes: 1
+  personsAtRisk: 2
+  meta: {params: {signature: set}}
+stderr: []
+---
+id: P-05
+but: la signature porte sur des n-uplets, pas sur des valeurs indépendantes
+status: pending
+stdin: |
+  {"id":"a","age":30,"cp":"44000"}
+  {"id":"a","age":40,"cp":"44100"}
+  {"id":"b","age":30,"cp":"44100"}
+  {"id":"b","age":40,"cp":"44000"}
+params: -q age -q cp -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 2}, {k: 2, classes: 0}, {kMin: 3, classes: 0}]
+  persons: 2
+  classes: 2
+stderr: []

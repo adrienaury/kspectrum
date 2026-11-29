@@ -1,0 +1,85 @@
+# N — Cas nominaux et spectre
+id: N-01
+but: rapport de référence complet
+status: pending
+stdin: S1
+params: -q age -q cp -i id -t 3
+exit: 0
+stdoutMode: exact
+stdout:
+  spectrum: [{k: 1, classes: 1}, {k: 2, classes: 1}, {kMin: 3, classes: 1}]
+  records: 6
+  persons: 6
+  classes: 3
+  personsAtRisk: 3
+  alerts: []
+  meta:
+    fingerprint: <hex16>
+    spilled: false
+    params: {quasiIdentifiers: [age, cp], identifier: [id], threshold: 3,
+             signature: multiset, missingIdentifier: isolate, hashBits: 64}
+stderr: []
+---
+id: N-02
+but: seuil par défaut T = 10, zéros présents dans le spectre
+status: pending
+stdin: S1
+params: -q age -q cp -i id
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 1}, {k: 2, classes: 1}, {k: 3, classes: 1},
+             {k: 4, classes: 0}, {k: 5, classes: 0}, {k: 6, classes: 0},
+             {k: 7, classes: 0}, {k: 8, classes: 0}, {k: 9, classes: 0},
+             {kMin: 10, classes: 0}]
+  classes: 3
+  personsAtRisk: 6
+  meta: {params: {threshold: 10}}
+stderr: []
+---
+id: N-03
+but: saturation — les classes de 3 et de 5 tombent toutes deux dans kMin 3
+status: pending
+stdin: S3
+params: -q age -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 1}, {kMin: 3, classes: 2}]
+  records: 10
+  persons: 10
+  classes: 3
+  personsAtRisk: 2
+stderr: []
+---
+id: N-04
+but: entrée vide
+status: pending
+stdin: ""
+params: -q age -i id -t 3
+exit: 0
+stdout:
+  spectrum: [{k: 1, classes: 0}, {k: 2, classes: 0}, {kMin: 3, classes: 0}]
+  records: 0
+  persons: 0
+  classes: 0
+  personsAtRisk: 0
+  alerts: [{code: EMPTY_INPUT}]
+stderr: [level=warn code=EMPTY_INPUT]
+---
+id: N-05
+but: flags longs équivalents aux flags courts
+status: pending
+stdin: S1
+params: --quasi-identifier age --quasi-identifier cp --identifier id --threshold 3
+exit: 0
+stdout: {sameAs: N-01}
+stderr: []
+---
+id: N-06
+but: déterminisme — deux exécutions donnent le même stdout, malgré la clé HMAC éphémère
+status: pending
+stdin: S1
+params: -q age -q cp -i id -t 3
+runs: 2                  # deux stdout identiques octet pour octet
+exit: 0
+stdout: {sameAs: N-01}
+stderr: []
