@@ -1,0 +1,45 @@
+name: pr-title
+
+# La fusion se fait en squash avec le titre de la PR comme message de commit :
+# c'est donc le titre qui doit respecter les Conventional Commits.
+# pull_request_target est sans risque ici : aucun code de la PR n'est extrait.
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            test
+            docs
+            build
+            ci
+            chore
+          scopes: |
+            cli
+            config
+            input
+            engine
+            spill
+            report
+            compare
+            harness
+            security
+            deps
+          requireScope: false
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: |
+            Le sujet « {subject} » du titre « {title} » doit commencer par une minuscule.

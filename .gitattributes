@@ -1,0 +1,4 @@
+# Fins de ligne LF partout, y compris sous Windows : les cas de test comparent
+# stdin, stdout et stderr octet pour octet.
+* text=auto eol=lf
+tests/cases/*.yaml text eol=lf

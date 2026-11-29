@@ -1,0 +1,52 @@
+# Configuration de release-plz : https://release-plz.dev/docs/config
+#
+# Flux : chaque push sur main ouvre ou met à jour la PR « chore: release vX.Y.Z ».
+# Sa fusion crée le tag vX.Y.Z, qui déclenche .github/workflows/release.yml.
+
+[workspace]
+# Version déduite des tags git, pas de crates.io (le paquet n'y est pas publié).
+git_only = true
+git_tag_name = "v{{ version }}"
+# Ne tague qu'à la fusion de la PR de release, jamais sur un push ordinaire.
+release_always = false
+# La release GitHub (binaires, notes) est créée par release.yml.
+git_release_enable = false
+# Le binaire n'expose pas d'API Rust publique.
+semver_check = false
+pr_labels = ["release"]
+
+[changelog]
+header = """# Changelog
+
+Toutes les évolutions notables de ce projet sont consignées dans ce fichier.
+
+Le format suit [Keep a Changelog 1.1.0](https://keepachangelog.com/fr/1.1.0/)
+et le projet respecte le [Semantic Versioning 2.0.0](https://semver.org/lang/fr/spec/v2.0.0.html).
+
+## [Unreleased]
+"""
+
+body = """
+## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}*({{ commit.scope }})* {% endif %}{% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message | upper_first }}
+{%- endfor %}
+{% endfor %}
+"""
+
+trim = true
+sort_commits = "oldest"
+
+# Ordre des sections Keep a Changelog : le commentaire HTML fixe l'ordre de tri
+# et disparaît au rendu (striptags). Le premier parser qui correspond l'emporte.
+# Les types test, ci, build, chore, docs et style ne sont pas publiés.
+commit_parsers = [
+    { message = "^fix\\(security\\)", group = "<!-- 5 -->Security" },
+    { footer = "^BREAKING[ -]CHANGE: *(?i:(remov|suppr))", group = "<!-- 3 -->Removed" },
+    { message = "^feat", group = "<!-- 0 -->Added" },
+    { message = "^fix", group = "<!-- 4 -->Fixed" },
+    { message = "^(perf|refactor)", group = "<!-- 1 -->Changed" },
+    { message = ".*", skip = true },
+]

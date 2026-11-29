@@ -1,0 +1,30 @@
+[package]
+name = "kspectrum"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Spectre exact des cardinalités de classes k, calculé en streaming, pour mesurer le risque de réidentification"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/adrienaury/kspectrum"
+readme = "README.md"
+keywords = ["k-anonymity", "privacy", "anonymization", "streaming", "jsonl"]
+categories = ["command-line-utilities"]
+# Pas de publication sur crates.io pour l'instant (point ouvert du plan).
+publish = false
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+# `unwind` et non `abort` : un panic doit pouvoir nettoyer les fichiers de déversement.
+panic = "unwind"
