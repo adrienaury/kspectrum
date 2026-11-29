@@ -13,7 +13,6 @@ stderr: []
 ---
 id: L-02
 but: -l info ajoute le budget mémoire retenu et le bilan d'exécution
-status: pending
 stdin: S1
 params: -q age -q cp -i id -t 3 -l info
 exit: 0

@@ -12,8 +12,8 @@ une seule lecture, avec une mémoire bornée : quand elle sature, l'outil
 déverse sur disque et n'échantillonne jamais.
 
 > **État : en développement (avant la v0.1.0).** Le rapport est calculé en
-> mémoire ; le budget mémoire avec déversement sur disque et la sous-commande
-> `compare` restent à venir. L'usage ci-dessous décrit la cible de la v1.
+> mémoire bornée, avec déversement sur disque ; la sous-commande `compare`
+> reste à venir. L'usage ci-dessous décrit la cible de la v1.
 
 ## Usage visé
 

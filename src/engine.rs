@@ -15,20 +15,30 @@
 //! une collision y fusionne deux personnes en une unité presque sûrement
 //! unique, ce qui ne peut qu'augmenter le risque mesuré.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::hash::{BuildHasherDefault, Hasher};
+use std::io;
+use std::path::PathBuf;
+use std::rc::Rc;
 
+use crate::budget;
 use crate::config::{Config, HashBits, MissingIdentifier, Signature};
 use crate::hash::Keys;
 use crate::input::{Record, Scalar};
+use crate::spill::{Accumulator, SpillContext, SpillError, Spillable};
 
-/// Les clés des tables sont déjà des hash uniformes : inutile de les rehacher.
+/// Les clés des tables sont déjà des hash uniformes : un simple mélange suffit.
+///
+/// Le mélange compte : les clés en mémoire d'une table qui a déversé partagent
+/// leurs chiffres de poids faible (tranche 0), et hashbrown indexe ses cases
+/// par les bits de poids faible du hash.
 #[derive(Default)]
-struct IdentityHasher(u64);
+pub(crate) struct IdentityHasher(u64);
 
 impl Hasher for IdentityHasher {
     fn finish(&self) -> u64 {
-        self.0
+        let h = self.0.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        h ^ (h >> 29)
     }
 
     fn write(&mut self, bytes: &[u8]) {
@@ -38,17 +48,109 @@ impl Hasher for IdentityHasher {
     }
 
     fn write_u128(&mut self, n: u128) {
-        self.0 = n as u64 ^ (n >> 64) as u64;
+        self.0 = (n as u64) ^ ((n >> 64) as u64).rotate_left(32);
     }
 }
 
-type Table<V> = HashMap<u128, V, BuildHasherDefault<IdentityHasher>>;
 type Set = HashSet<u128, BuildHasherDefault<IdentityHasher>>;
 
-/// Signature en cours d'accumulation pour une personne.
-enum Person {
-    Multiset(u128),
-    Set { sum: u128, seen: Set },
+/// Signature d'une personne en multiensemble : somme des hash de ses n-uplets.
+#[derive(Clone)]
+struct MultisetAcc;
+
+impl Accumulator for MultisetAcc {
+    type Value = u128;
+    fn create(&self) -> u128 {
+        0
+    }
+    fn add(&self, sum: &mut u128, tuple: u128) {
+        *sum = sum.wrapping_add(tuple);
+    }
+    /// Une somme partielle s'ajoute comme une contribution.
+    fn spill(&self, sum: &u128, out: &mut dyn FnMut(u128) -> io::Result<()>) -> io::Result<()> {
+        out(*sum)
+    }
+    fn finish(&self, sum: u128) -> u128 {
+        sum
+    }
+}
+
+/// Signature d'une personne en ensemble : somme des hash de ses n-uplets distincts.
+#[derive(Clone)]
+struct SetAcc;
+
+impl Accumulator for SetAcc {
+    type Value = (u128, Set);
+    fn create(&self) -> (u128, Set) {
+        (0, Set::default())
+    }
+    fn add(&self, (sum, seen): &mut (u128, Set), tuple: u128) {
+        if seen.insert(tuple) {
+            *sum = sum.wrapping_add(tuple);
+        }
+    }
+    /// Chaque n-uplet distinct est déversé : la relecture les dédoublonne.
+    fn spill(
+        &self,
+        (_, seen): &(u128, Set),
+        out: &mut dyn FnMut(u128) -> io::Result<()>,
+    ) -> io::Result<()> {
+        seen.iter().try_for_each(|&t| out(t))
+    }
+    fn extra_bytes(&self, (_, seen): &(u128, Set)) -> u64 {
+        budget::table_bytes(seen.capacity(), 16)
+    }
+    fn finish(&self, (sum, _): (u128, Set)) -> u128 {
+        sum
+    }
+}
+
+/// Unités par signature, compteur bloqué à T (≤ 10 000 : un `u16` suffit).
+#[derive(Clone)]
+struct CountAcc {
+    threshold: u16,
+}
+
+impl Accumulator for CountAcc {
+    type Value = u16;
+    fn create(&self) -> u16 {
+        0
+    }
+    fn add(&self, count: &mut u16, units: u128) {
+        let total = u128::from(*count) + units;
+        *count = total.min(u128::from(self.threshold)) as u16;
+    }
+    fn spill(&self, count: &u16, out: &mut dyn FnMut(u128) -> io::Result<()>) -> io::Result<()> {
+        out(u128::from(*count))
+    }
+    fn finish(&self, count: u16) -> u128 {
+        u128::from(count)
+    }
+}
+
+/// Table des personnes, selon la construction de la signature.
+enum Persons {
+    Multiset(Spillable<MultisetAcc>),
+    Set(Spillable<SetAcc>),
+}
+
+impl Persons {
+    fn add(&mut self, key: u128, tuple: u128) -> Result<(), SpillError> {
+        match self {
+            Persons::Multiset(t) => t.add(key, tuple),
+            Persons::Set(t) => t.add(key, tuple),
+        }
+    }
+
+    fn drain(
+        self,
+        sink: &mut dyn FnMut(u128, u128) -> Result<(), SpillError>,
+    ) -> Result<(), SpillError> {
+        match self {
+            Persons::Multiset(t) => t.drain(sink),
+            Persons::Set(t) => t.drain(sink),
+        }
+    }
 }
 
 /// Erreur du moteur : code de sortie 1.
@@ -59,6 +161,22 @@ pub enum EngineError {
         /// Numéro de ligne.
         line: u64,
     },
+    /// Répertoire de déversement inutilisable.
+    SpillIo {
+        /// Répertoire.
+        dir: PathBuf,
+        /// Erreur d'origine, loguée en `debug`.
+        message: String,
+    },
+}
+
+impl From<SpillError> for EngineError {
+    fn from(err: SpillError) -> Self {
+        EngineError::SpillIo {
+            dir: err.dir,
+            message: err.source.to_string(),
+        }
+    }
 }
 
 impl EngineError {
@@ -66,6 +184,7 @@ impl EngineError {
     pub fn code(&self) -> &'static str {
         match self {
             EngineError::MissingIdentifier { .. } => "MISSING_IDENTIFIER",
+            EngineError::SpillIo { .. } => "SPILL_IO_ERROR",
         }
     }
 
@@ -73,6 +192,15 @@ impl EngineError {
     pub fn fields(&self) -> Vec<(&'static str, String)> {
         match self {
             EngineError::MissingIdentifier { line } => vec![("line", line.to_string())],
+            EngineError::SpillIo { dir, .. } => vec![("path", dir.display().to_string())],
+        }
+    }
+
+    /// Détail de l'erreur, pour le niveau `debug`.
+    pub fn detail(&self) -> Option<&str> {
+        match self {
+            EngineError::SpillIo { message, .. } => Some(message),
+            EngineError::MissingIdentifier { .. } => None,
         }
     }
 }
@@ -93,6 +221,8 @@ pub struct Summary {
     pub missing_identifier: u64,
     /// Par quasi-identifiant, nombre de lignes où il est absent ou `null`.
     pub nulls: Vec<u64>,
+    /// Le calcul a-t-il déversé sur disque ?
+    pub spilled: bool,
 }
 
 impl Summary {
@@ -118,17 +248,16 @@ impl Summary {
     }
 }
 
-/// Calcul exact du spectre, en mémoire.
+/// Calcul exact du spectre, en mémoire bornée.
 pub struct Engine {
     keys: Keys,
     threshold: u32,
-    signature: Signature,
     missing: MissingIdentifier,
     has_identifier: bool,
     hash_bits: HashBits,
-    persons: Table<Person>,
-    /// Unités par signature, compteur bloqué à T (≤ 10 000 : un `u16` suffit).
-    classes: Table<u16>,
+    ctx: Rc<SpillContext>,
+    persons: Persons,
+    classes: Spillable<CountAcc>,
     records: u64,
     isolated: u64,
     missing_identifier: u64,
@@ -137,21 +266,47 @@ pub struct Engine {
 }
 
 impl Engine {
-    /// Moteur pour cette configuration, avec ces clés de hachage.
-    pub fn new(config: &Config, keys: Keys) -> Engine {
+    /// Moteur pour cette configuration, avec ces clés de hachage et ce budget
+    /// mémoire en octets (`None` : illimité).
+    pub fn new(config: &Config, keys: Keys, budget: Option<u64>) -> Engine {
         assert!(
             config.threshold <= u32::from(u16::MAX),
             "seuil validé par la configuration"
         );
+        let dir = config.spill_dir.clone().unwrap_or_else(std::env::temp_dir);
+        let ctx = SpillContext::new(budget, dir);
+        let id_bits = config.hash_bits.bits();
+        let persons = match config.signature {
+            Signature::Multiset => Persons::Multiset(Spillable::new(
+                MultisetAcc,
+                Rc::clone(&ctx),
+                config.partitions,
+                id_bits,
+            )),
+            Signature::Set => Persons::Set(Spillable::new(
+                SetAcc,
+                Rc::clone(&ctx),
+                config.partitions,
+                id_bits,
+            )),
+        };
+        let classes = Spillable::new(
+            CountAcc {
+                threshold: config.threshold as u16,
+            },
+            Rc::clone(&ctx),
+            config.partitions,
+            128,
+        );
         Engine {
             keys,
             threshold: config.threshold,
-            signature: config.signature,
             missing: config.missing_identifier,
             has_identifier: !config.identifier.is_empty(),
             hash_bits: config.hash_bits,
-            persons: Table::default(),
-            classes: Table::default(),
+            ctx,
+            persons,
+            classes,
             records: 0,
             isolated: 0,
             missing_identifier: 0,
@@ -183,61 +338,48 @@ impl Engine {
         match identifier {
             None => {
                 self.isolated += 1;
-                self.count(tuple);
+                self.classes.add(tuple, 1)?;
             }
             Some(id) => {
                 let key = self.keys.identifier(id, self.hash_bits, &mut self.buf);
-                let signature = self.signature;
-                let person = self.persons.entry(key).or_insert_with(|| match signature {
-                    Signature::Multiset => Person::Multiset(0),
-                    Signature::Set => Person::Set {
-                        sum: 0,
-                        seen: Set::default(),
-                    },
-                });
-                match person {
-                    Person::Multiset(sum) => *sum = sum.wrapping_add(tuple),
-                    Person::Set { sum, seen } => {
-                        if seen.insert(tuple) {
-                            *sum = sum.wrapping_add(tuple);
-                        }
-                    }
-                }
+                self.persons.add(key, tuple)?;
             }
         }
         Ok(())
     }
 
-    fn count(&mut self, signature: u128) {
-        let threshold = self.threshold as u16;
-        let count = self.classes.entry(signature).or_insert(0);
-        if *count < threshold {
-            *count += 1;
-        }
-    }
-
     /// Termine le calcul : phase 2 sur les personnes, puis le spectre.
-    pub fn finish(mut self) -> Summary {
-        let persons = std::mem::take(&mut self.persons);
-        let distinct = persons.len() as u64;
-        for person in persons.into_values() {
-            let signature = match person {
-                Person::Multiset(sum) | Person::Set { sum, .. } => sum,
-            };
-            self.count(signature);
-        }
-        let mut spectrum = vec![0u64; self.threshold as usize + 1];
-        for count in self.classes.values() {
-            spectrum[*count as usize] += 1;
-        }
-        Summary {
-            threshold: self.threshold,
+    pub fn finish(self) -> Result<Summary, EngineError> {
+        let Engine {
+            threshold,
+            ctx,
+            persons,
+            mut classes,
+            records,
+            isolated,
+            missing_identifier,
+            nulls,
+            ..
+        } = self;
+        let mut distinct = 0u64;
+        persons.drain(&mut |_, signature| {
+            distinct += 1;
+            classes.add(signature, 1)
+        })?;
+        let mut spectrum = vec![0u64; threshold as usize + 1];
+        classes.drain(&mut |_, count| {
+            spectrum[count as usize] += 1;
+            Ok(())
+        })?;
+        Ok(Summary {
+            threshold,
             spectrum,
-            records: self.records,
-            persons: distinct + self.isolated,
-            missing_identifier: self.missing_identifier,
-            nulls: self.nulls,
-        }
+            records,
+            persons: distinct + isolated,
+            missing_identifier,
+            nulls,
+            spilled: ctx.spilled(),
+        })
     }
 }
 
@@ -253,11 +395,11 @@ mod tests {
         let cli =
             Cli::try_parse_from(std::iter::once("kspectrum").chain(args.iter().copied())).unwrap();
         let config = crate::config::Config::resolve(&cli, ConfigFile::default()).unwrap();
-        let mut engine = Engine::new(&config, Keys::from_seed(&[7; 32]));
+        let mut engine = Engine::new(&config, Keys::from_seed(&[7; 32]), None);
         for record in Reader::new(input.as_bytes(), InputSpec::from_config(&config)) {
             engine.add(&record.unwrap())?;
         }
-        Ok(engine.finish())
+        engine.finish()
     }
 
     const S1: &str = r#"{"id":"p1","age":30,"cp":"44000"}

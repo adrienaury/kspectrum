@@ -1,6 +1,7 @@
 //! Moteur de `kspectrum` : calcul exact du spectre des cardinalités de classes k
 //! sur un flux JSON Lines, avec une mémoire bornée et un déversement sur disque.
 
+pub mod budget;
 pub mod cli;
 pub mod config;
 pub mod engine;
@@ -9,16 +10,18 @@ pub mod hash;
 pub mod input;
 pub mod log;
 pub mod report;
+pub mod spill;
 
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
+use std::time::Instant;
 
 use clap::Parser;
 use clap::error::ErrorKind;
 
 use crate::cli::{Cli, Command};
 use crate::config::{Config, ConfigFile, Output, UsageError};
-use crate::engine::Engine;
+use crate::engine::{Engine, EngineError};
 use crate::hash::Keys;
 use crate::input::{InputSpec, Reader};
 use crate::log::{LogLevel, Logger};
@@ -72,11 +75,21 @@ fn report(
     stdout: &mut dyn Write,
     log: &mut Logger<&mut dyn Write>,
 ) -> u8 {
+    let started = Instant::now();
     let keys = match Keys::ephemeral() {
         Ok(keys) => keys,
         Err(message) => return fail(log, "RANDOM_ERROR", &[("message", message)]),
     };
-    let mut engine = Engine::new(config, keys);
+    let budget = budget::resolve(config.max_memory);
+    let budget_text = budget
+        .bytes
+        .map_or_else(|| "unlimited".to_owned(), |b| b.to_string());
+    log.log(
+        LogLevel::Info,
+        "MEMORY_BUDGET",
+        &[("bytes", &budget_text), ("source", budget.source)],
+    );
+    let mut engine = Engine::new(config, keys, budget.bytes);
     let mut reader = Reader::new(stdin, InputSpec::from_config(config));
     for record in &mut reader {
         let added = match record {
@@ -84,12 +97,15 @@ fn report(
             Err(err) => return fail(log, err.code(), &err.fields()),
         };
         if let Err(err) = added {
-            return fail(log, err.code(), &err.fields());
+            return engine_error(log, &err);
         }
     }
     let skipped = reader.skipped();
-    let summary = engine.finish();
-    let report = Report::build(config, &summary, skipped, false);
+    let summary = match engine.finish() {
+        Ok(summary) => summary,
+        Err(err) => return engine_error(log, &err),
+    };
+    let report = Report::build(config, &summary, skipped, summary.spilled);
 
     for alert in &report.alerts {
         let fields = alert.fields();
@@ -122,11 +138,28 @@ fn report(
             }
         }
     }
+    log.log(
+        LogLevel::Info,
+        "DONE",
+        &[
+            ("records", &report.records.to_string()),
+            ("persons", &report.persons.to_string()),
+            ("durationMs", &started.elapsed().as_millis().to_string()),
+        ],
+    );
     if report.min_k_violated() {
         exit::MIN_K_VIOLATED
     } else {
         exit::SUCCESS
     }
+}
+
+/// Logue une erreur du moteur (avec son détail en `debug`) et renvoie le code 1.
+fn engine_error(log: &mut Logger<&mut dyn Write>, err: &EngineError) -> u8 {
+    if let Some(detail) = err.detail() {
+        log.log(LogLevel::Debug, err.code(), &[("message", detail)]);
+    }
+    fail(log, err.code(), &err.fields())
 }
 
 /// Logue une erreur d'exécution et renvoie le code 1.
