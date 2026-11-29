@@ -15,6 +15,12 @@ cargo test --locked
 cargo deny --all-features check   # si cargo-deny est installé
 ```
 
+## Décisions de conception
+
+Les décisions sont consignées dans [`docs/adr/`](docs/adr/), qui fait foi. Une
+évolution de conception passe par une PR qui ajoute un amendement daté à l'ADR
+concerné (ou un nouvel ADR), avec les cas de `tests/cases/` qu'elle modifie.
+
 ## Tests de non-régression
 
 Le comportement attendu est spécifié par les cas de `tests/cases/`, exécutés

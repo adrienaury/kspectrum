@@ -2,9 +2,11 @@
 
 29/11/2026 · Adrien Aury
 
-> Export de l'ADR rédigé dans l'artefact de conception du projet, avec ses
-> trois amendements et le protocole de mesure. Les cas de non-régression qui
-> en découlent sont dans [`tests/cases/`](../../tests/cases/).
+> **Ce fichier fait foi depuis le 29/11/2026.** Il reprend l'ADR rédigé dans
+> l'artefact de conception du projet, avec ses trois amendements et le
+> protocole de mesure ; l'artefact n'est plus mis à jour. Toute évolution passe
+> par une PR, sous forme d'amendement daté. Les cas de non-régression qui en
+> découlent sont dans [`tests/cases/`](../../tests/cases/).
 
 ## Statut et contexte
 
