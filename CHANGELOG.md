@@ -7,6 +7,12 @@ et le projet respecte le [Semantic Versioning 2.0.0](https://semver.org/lang/fr/
 
 ## [Unreleased]
 
+## [0.1.1](https://github.com/adrienaury/kspectrum/compare/v0.1.0...v0.1.1) - 2026-12-12
+
+### Security
+
+- *(security)* Mettre à jour serde_json et serde ([#13](https://github.com/adrienaury/kspectrum/pull/13))
+
 ## [0.1.0](https://github.com/adrienaury/kspectrum/releases/tag/v0.1.0) - 2026-11-29
 
 ### Added
