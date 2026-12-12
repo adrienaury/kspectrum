@@ -276,9 +276,10 @@ mod tests {
     #[test]
     fn version_and_help_go_to_stdout() {
         let (code, out, err) = run_args(&["--version"]);
+        let expected = format!("kspectrum {}\n", env!("CARGO_PKG_VERSION"));
         assert_eq!(
             (code, out.as_str(), err.as_str()),
-            (0, "kspectrum 0.1.0\n", "")
+            (0, expected.as_str(), "")
         );
         let (code, out, _) = run_args(&["--help"]);
         assert_eq!(code, 0);
