@@ -47,8 +47,8 @@ jobs:
             security
             deps
           requireScope: false
-          # Sujet en minuscule, sauf pour Dependabot qui écrit « Bump » : son type
-          # (build, ci) et sa portée (deps) restent vérifiés.
-          subjectPattern: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && '.+' || '^(?![A-Z]).+$' }}
+          # Sujet en minuscule, pour toutes les PR. Dependabot écrit « Bump » :
+          # corriger le titre de ses PR relance ce contrôle (événement edited).
+          subjectPattern: ^(?![A-Z]).+$
           subjectPatternError: |
             Le sujet « {subject} » du titre « {title} » doit commencer par une minuscule.
