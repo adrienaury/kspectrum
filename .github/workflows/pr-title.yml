@@ -2,10 +2,14 @@ name: pr-title
 
 # La fusion se fait en squash avec le titre de la PR comme message de commit :
 # c'est donc le titre qui doit respecter les Conventional Commits.
-# pull_request_target est sans risque ici : aucun code de la PR n'est extrait.
 # Types : ceux de la convention usuelle (@commitlint/config-conventional).
+#
+# Déclencheur pull_request, comme ci.yml : l'action ne lit que le titre de la
+# PR, un jeton en lecture suffit. Avec pull_request_target, les PR de
+# Dependabot échouaient au démarrage (startup_failure), laissant le check
+# requis en attente.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
@@ -43,6 +47,8 @@ jobs:
             security
             deps
           requireScope: false
-          subjectPattern: ^(?![A-Z]).+$
+          # Sujet en minuscule, sauf pour Dependabot qui écrit « Bump » : son type
+          # (build, ci) et sa portée (deps) restent vérifiés.
+          subjectPattern: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && '.+' || '^(?![A-Z]).+$' }}
           subjectPatternError: |
             Le sujet « {subject} » du titre « {title} » doit commencer par une minuscule.

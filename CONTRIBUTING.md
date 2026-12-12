@@ -48,6 +48,8 @@ le résultat.
 ## Conventional Commits 1.0.0
 
 Format du titre : `type(portée): sujet`, sujet en minuscule, sans point final.
+Seules les PR de Dependabot (`build(deps): Bump …`, `ci(deps): Bump …`) sont
+dispensées de la minuscule ; leur type et leur portée restent vérifiés.
 Les types sont ceux de la convention usuelle (`@commitlint/config-conventional`),
 sans exception propre au projet.
 
