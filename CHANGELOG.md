@@ -7,6 +7,7 @@ et le projet respecte le [Semantic Versioning 2.0.0](https://semver.org/lang/fr/
 
 ## [Unreleased]
 
+
 ## [0.1.1](https://github.com/adrienaury/kspectrum/compare/v0.1.0...v0.1.1) - 2026-12-12
 
 ### Security
