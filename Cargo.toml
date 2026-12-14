@@ -18,7 +18,7 @@ serde = { version = "1", features = ["derive"] }
 # raw_value : les scalaires du flux gardent leur forme lexicale (75 ≠ 75.0).
 serde_json = { version = "1", features = ["raw_value"] }
 # YAML de configuration (-c) ; serde_yaml est archivée.
-serde-saphyr = "2.2"
+serde-saphyr = "3.0"
 # Hash à clé (PRF) et clé éphémère tirée à chaque exécution.
 blake3 = "1.8"
 getrandom = "0.4"
